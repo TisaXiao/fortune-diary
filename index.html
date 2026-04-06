@@ -4,16 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>🔮 AI 心情日记·运势助手</title>
-  <!-- 先加载Tailwind CSS -->
   <script src="https://cdn.bootcdn.net/ajax/libs/tailwindcss/3.4.1/tailwind.min.js"></script>
-  <!-- 再加载Chart.js（必须在app.js之前加载！） -->
   <script src="https://cdn.bootcdn.net/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-  <!-- 最后加载自定义样式和脚本 -->
+  <!-- 一键保存图片库 -->
+  <script src="https://cdn.bootcdn.net/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="container mx-auto px-4 py-8 max-w-5xl relative z-10">
-    <!-- 标题 -->
     <h1 class="main-title text-5xl font-bold text-center mb-12">
       🔮 AI 心情日记·运势助手
     </h1>
@@ -21,7 +19,6 @@
     <!-- 输入区 -->
     <div class="glass-card p-8 mb-10">
       <div class="flex items-center gap-4 mb-6 flex-wrap">
-        <!-- 星座选择 -->
         <select id="zodiacSelect" class="select-field">
           <option value="白羊座">♈ 白羊座</option>
           <option value="金牛座">♉ 金牛座</option>
@@ -36,30 +33,38 @@
           <option value="水瓶座">♒ 水瓶座</option>
           <option value="双鱼座">♓ 双鱼座</option>
         </select>
-        <!-- 语音输入按钮 -->
         <button id="voiceBtn" class="btn-secondary flex items-center gap-2">
           🎤 语音输入
         </button>
       </div>
-      <!-- 文本输入框 -->
-      <textarea id="inputText" rows="5" placeholder="告诉我今天发生了什么？比如：今天工作遇到了困难，和朋友吵架了，或者只是平淡的一天..." class="input-field w-full resize-none"></textarea>
-      <!-- 提交按钮 -->
+      <textarea id="inputText" rows="5" placeholder="告诉我今天发生了什么？开心、难过、迷茫都可以告诉我…" class="input-field w-full resize-none"></textarea>
       <button id="submitBtn" class="btn-primary w-full mt-6 text-lg py-4">
         ✨ 生成我的运势与分析
+      </button>
+      <!-- 一键保存卡片按钮 -->
+      <button id="saveCardBtn" class="btn-secondary w-full mt-3 text-lg py-3">
+        💾 一键保存今日运势卡片
       </button>
     </div>
 
     <!-- 输出区 -->
     <div id="outputArea" class="hidden space-y-8 mb-10">
-      <!-- 塔罗牌解读 -->
+      <!-- 塔罗牌模块（带翻牌动画+幸运三件套） -->
       <div class="glass-card p-8 fade-in">
         <div class="module-title">
           <span class="module-icon">🔮</span>
           <h2 class="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">塔罗牌解读</h2>
         </div>
-        <div id="tarotContent" class="text-gray-200 leading-relaxed text-lg"></div>
+        <div id="tarotCard" class="tarot-card">
+          <div class="tarot-card-inner">
+            <div class="tarot-card-front">🔮</div>
+            <div class="tarot-card-back" id="tarotCardContent"></div>
+          </div>
+        </div>
+        <div id="tarotContent" class="text-gray-200 leading-relaxed text-lg mt-4"></div>
+        <div id="luckyInfo" class="lucky-info mt-4"></div>
       </div>
-      <!-- 星座运势 -->
+
       <div class="glass-card p-8 fade-in" style="animation-delay: 0.1s;">
         <div class="module-title">
           <span class="module-icon">✨</span>
@@ -67,7 +72,7 @@
         </div>
         <div id="horoscopeContent" class="text-gray-200 leading-relaxed text-lg"></div>
       </div>
-      <!-- 深度分析与建议 -->
+
       <div class="glass-card p-8 fade-in" style="animation-delay: 0.2s;">
         <div class="module-title">
           <span class="module-icon">💡</span>
@@ -75,7 +80,7 @@
         </div>
         <div id="analysisContent" class="text-gray-200 leading-relaxed text-lg"></div>
       </div>
-      <!-- 情绪安慰 -->
+
       <div class="glass-card p-8 fade-in" style="animation-delay: 0.3s;">
         <div class="module-title">
           <span class="module-icon">🤗</span>
@@ -85,35 +90,27 @@
       </div>
     </div>
 
-    <!-- 历史记录与情绪趋势 -->
+    <!-- 历史记录 & 情绪图表 -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-      <!-- 历史记录 -->
       <div class="glass-card p-8">
-        <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
-          📜 历史记录
-        </h2>
+        <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">📜 历史记录</h2>
         <div id="historyList" class="space-y-4 max-h-[500px] overflow-y-auto pr-2"></div>
       </div>
-      <!-- 情绪趋势图 -->
       <div class="glass-card p-8">
-        <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
-          📈 情绪趋势
-        </h2>
-        <div class="h-64">
-          <canvas id="emotionChart"></canvas>
-        </div>
+        <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">📈 情绪趋势</h2>
+        <div class="h-64"><canvas id="emotionChart"></canvas></div>
       </div>
     </div>
   </div>
 
-  <!-- 历史详情弹窗 -->
+  <!-- 弹窗 -->
   <div id="historyModal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4">
     <div class="modal-content p-8 max-w-3xl w-full max-h-[85vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-8">
         <h2 class="text-3xl font-bold bg-gradient-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent">📜 历史详情</h2>
         <button id="closeModal" class="text-gray-400 hover:text-white text-4xl transition-colors">&times;</button>
       </div>
-      <div id="modalContent" class="space-y-6"></div>
+      <div id="modalContent"></div>
     </div>
   </div>
 
